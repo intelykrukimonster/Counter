@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Aligned Mega Counter</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      background: black;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 2vw;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    #panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2vh;
+    }
+
+    #counter {
+      font-size: 18vh;
+      line-height: 1;
+      color: red;
+      text-align: right;
+      white-space: nowrap;
+      text-shadow:
+        0 0 1vh red,
+        0 0 3vh red,
+        0 0 6vh darkred;
+    }
+
+    #measureEl {
+      font-size: 18vh;
+      font-family: Arial, sans-serif;
+      white-space: nowrap;
+      visibility: hidden;
+      position: fixed;
+      top: -9999px;
+      right: 0;
+    }
+
+    #barContainer {
+      height: 1.5vh;
+      background: transparent;
+      border: none;
+      direction: rtl;
+    }
+
+    #bar {
+      height: 100%;
+      width: 0%;
+      background: red;
+      box-shadow: 0 0 1.5vh red;
+    }
+
+    #pausedDot {
+      width: 1vh;
+      height: 1vh;
+      border-radius: 50%;
+      background: transparent;
+      position: fixed;
+      bottom: 1vh;
+      right: 1vh;
+      transition: background 0.2s;
+    }
+    #pausedDot.active {
+      background: darkred;
+    }
+  </style>
+</head>
+<body>
+
+<div id="panel">
+  <div id="counter">0</div>
+  <div id="barContainer">
+    <div id="bar"></div>
+  </div>
+</div>
+
+<div id="measureEl">1,000,000,000</div>
+<div id="pausedDot"></div>
+
+<script>
+const TARGET = 1_000_000_000;
+const TOTAL_TIME = 730 * 60 * 60 * 1000; // 730 hours = ~1 month
+let startTime = performance.now();
+let paused = false;
+let pauseTime = 0;
+const counterEl = document.getElementById("counter");
+const barContainer = document.getElementById("barContainer");
+const bar = document.getElementById("bar");
+const dot = document.getElementById("pausedDot");
+const measureEl = document.getElementById("measureEl");
+
+function setBarWidth() {
+  const fullWidth = measureEl.getBoundingClientRect().width;
+  barContainer.style.width = fullWidth + "px";
+}
+
+setBarWidth();
+window.addEventListener("resize", setBarWidth);
+
+function togglePause() {
+  if (!paused) {
+    paused = true;
+    pauseTime = performance.now();
+    dot.classList.add("active");
+  } else {
+    paused = false;
+    startTime += performance.now() - pauseTime;
+    dot.classList.remove("active");
+  }
+}
+
+document.addEventListener("click", togglePause);
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    togglePause();
+  }
+});
+
+function update() {
+  if (!paused) {
+    const now = performance.now();
+    const elapsed = now - startTime;
+    let value = Math.floor((elapsed / TOTAL_TIME) * TARGET);
+    if (value > TARGET) value = TARGET;
+
+    counterEl.textContent = value.toLocaleString();
+    bar.style.width = (value / TARGET) * 100 + "%";
+
+    if (value >= TARGET) {
+      counterEl.textContent = TARGET.toLocaleString();
+      bar.style.width = "100%";
+      return;
+    }
+  }
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+</body>
+</html>
